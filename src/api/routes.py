@@ -24,6 +24,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from ..core.auth import AuthManager, verify_api_key_flexible
 from ..core.logger import debug_logger
 from ..core.model_resolver import get_base_model_aliases, resolve_model_name
+from .model_relate import build_image_model_name
 from ..core.models import (
     ChatCompletionRequest,
     ChatMessage,
@@ -928,16 +929,20 @@ async def create_image(
         model = body.get("model")
         prompt = body.get("prompt")
         n = body.get("n")
+        quality = body.get("quality", "low")
+        if not isinstance(quality, str) or quality not in {"low", "medium", "high"}:
+            raise HTTPException(status_code=400, detail="quality must be low, medium, or high")
+        size = body.get("size", "1:1")
+        model = build_image_model_name(model, size, quality)
+        print(f"[IMAGE API] 转换后模型名: {model}", flush=True)
+        
         if not isinstance(model, str) or not model.strip():
             raise HTTPException(status_code=400, detail="model is required")
         if not isinstance(prompt, str) or not prompt.strip():
             raise HTTPException(status_code=400, detail="prompt is required")
         if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 4:
             raise HTTPException(status_code=400, detail="n must be between 1 and 4")
-        quality = body.get("quality", "low")
-        if not isinstance(quality, str) or quality not in {"low", "medium", "high"}:
-            raise HTTPException(status_code=400, detail="quality must be low, medium, or high")
-        size = body.get("size", "1:1")
+
         # if not isinstance(size, str) or size not in {"1:1", "16:9", "9:16", "4:3", "3:4", "0:0"}:
         #     raise HTTPException(status_code=400, detail="size must be 1:1, 16:9, 9:16, 4:3, 3:4, or 0:0")
         references = body.get("images", [])

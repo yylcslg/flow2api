@@ -1249,6 +1249,36 @@ def _apply_current_flow_model_catalog():
                 f"Omni 1.1 Flash · {seconds}s · {orientation}",
             )
 
+    # Omni 1.2 Flash (upstream family key: abra). Text-to-video only: image
+    # inputs are ignored instead of being routed to the reference-image RPC.
+    for orientation, ratio in (("landscape", landscape), ("portrait", portrait)):
+        register(
+            f"omni-1.2-flash-{orientation}",
+            t2v("abra_t2v_8s", ratio),
+            f"Omni 1.2 Flash · 8s · {orientation}",
+        )
+
+    # Omni 1.2 Flash image-to-video variant. Upstream has no dedicated
+    # first-frame RPC for Omni, so a single image is submitted through the
+    # reference-image channel (abra_r2v_8s).
+    register(
+        "omni-1.2-flash-i2v-8s-landscape",
+        {
+            "type": "video",
+            "video_type": "omni",
+            "model_key": "abra_t2v_8s",
+            "reference_model_key": "abra_r2v_8s",
+            "reference_duration": 8,
+            "aspect_ratio": landscape,
+            "supports_images": True,
+            "min_images": 1,
+            "max_images": 1,
+            "use_v2_model_config": True,
+            "allow_tier_upgrade": False,
+        },
+        "Omni 1.2 Flash I2V · 8s · landscape",
+    )
+
     # Current image-to-video and reference-video variants.
     for seconds, lite_key, fast_key, quality_key in (
         (
@@ -2543,6 +2573,13 @@ class GenerationHandler:
 
             # Omni: 无图走 T2V，有图走当前上游 Reference Images 直连链路
             elif video_type == "omni":
+                if image_count < min_images:
+                    error_msg = f"Omni 图生视频模型需要 {min_images}-{max_images} 张参考图，当前提供了 {image_count} 张"
+                    if stream:
+                        yield self._create_stream_chunk(f"{error_msg}\n")
+                    self._mark_generation_failed(generation_result, error_msg)
+                    yield self._create_error_response(error_msg, status_code=400)
+                    return
                 if max_images is not None and image_count > max_images:
                     error_msg = f"Omni 模型最多支持 {max_images} 张参考图，当前提供了 {image_count} 张"
                     if stream:
