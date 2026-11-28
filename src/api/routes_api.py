@@ -81,6 +81,7 @@ async def adapt_chat_completion(
     job = _video_tasks.get(job_id)
     if job is not None:
         job.content_url = content_url
+        job.file_path  = content_url
         job.status = VIDEO_JOB_COMPLETED if content_url else VIDEO_JOB_FAILED
         job.completed_at = datetime.now()
 
