@@ -125,7 +125,7 @@ def build_video_model_name(
     if images:
         if len(images) > 3:
             raise ValueError("images 最多支持 3 张")
-        if len(images) > 1:
+        if len(images) >= 1:
             parts.append("r2v")
 
     size_suffix = VIDEO_SIZE_MAP.get(

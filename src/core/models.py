@@ -330,3 +330,14 @@ class ChatCompletionRequest(BaseModel):
     model_config = ConfigDict(
         extra="allow"
     )  # Allow extra fields like extra_body passthrough
+
+
+class VideoRequest(BaseModel):
+    """OpenAI 兼容的视频生成请求 (/v1/videos)。"""
+
+    model: Optional[str] = None
+    images: Optional[List[str]] = None
+    prompt: str
+    size: Optional[str] = None
+    seconds: Optional[str] = None
+    aspect_ratio: Optional[str] = None

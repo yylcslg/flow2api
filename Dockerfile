@@ -13,6 +13,10 @@ RUN pip install --no-cache-dir --root-user-action=ignore \
 
 COPY . .
 
+RUN mkdir -p /app/logs
+
+ENV PYTHONUNBUFFERED=1
+
 EXPOSE 8100
 
-CMD ["python", "main.py"]
+CMD ["sh", "-c", "mkdir -p /app/logs && python main.py >> /app/logs/flow2api_$(date +%Y%m%d%H%M).log 2>&1"]
